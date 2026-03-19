@@ -1,15 +1,37 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   Design tokens – single source of truth for colors and spacing.
+   Use these via Tailwind theme (e.g. bg-background, text-foreground)
+   or in custom CSS as var(--token-name).
+   ========================================================================== */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-  --primary: #c2410c;
-  --primary-foreground: #ffffff;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
+  /* Cool slate with a slight blue tint */
+  --background: #f8fafc;
+  --foreground: #020617;
+  --primary: #475569;
+  --primary-foreground: #f8fafc;
+  --muted: #e2e8f0;
+  --muted-foreground: #64748b;
   --card: #ffffff;
   --card-foreground: var(--foreground);
-  --border: #e4e4e7;
+  --border: #cbd5e1;
+
+  /* Layout – used by PageSection and ContentCard components */
+  --page-section-gradient: linear-gradient(
+    to bottom right,
+    rgb(241 245 249),
+    rgb(248 250 252),
+    rgb(239 246 255 / 0.5)
+  );
+  --page-section-radius: 1.5rem;
+  --page-section-padding-x: 1.5rem;
+  --page-section-padding-y: 2rem;
+  --page-section-padding-x-sm: 2.5rem;
+  --page-section-padding-y-sm: 2.5rem;
+  --content-card-radius: 1rem;
+  --content-card-border: 1px solid var(--border);
 }
 
 @theme inline {
@@ -28,13 +50,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-    --muted: #27272a;
-    --muted-foreground: #a1a1aa;
-    --card: #18181b;
+    --background: #374151;
+    --foreground: #f3f4f6;
+    --muted: #4b5563;
+    --muted-foreground: #d1d5db;
+    --card: #4b5563;
     --card-foreground: var(--foreground);
-    --border: #3f3f46;
+    --border: #6b7280;
   }
 }
 
@@ -43,3 +65,16 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ==========================================================================
+   Shared typography (high contrast) – use with Tailwind where needed.
+   Headings: text-slate-950, text-2xl font-semibold tracking-tight
+   Body / description: text-slate-700 or text-slate-800
+   Labels: text-xs font-medium text-slate-800
+   Meta / pills: text-slate-900, bg-slate-200
+
+   Pill / secondary button (on light backgrounds) – use for View all, Upload
+   recipe, Edit recipe, Log in, nav links. Keeps strong contrast on gradient.
+   Classes: rounded-full border border-slate-500 bg-white px-3 py-1.5 text-xs
+   font-semibold text-slate-900 shadow-sm hover:bg-slate-200 hover:border-slate-600
+   ========================================================================== */

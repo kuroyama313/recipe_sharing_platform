@@ -7,6 +7,8 @@ export interface Profile {
   id: string;
   user_name: string;
   full_name: string | null;
+  email: string | null;
+  bio: string | null;
   created_at: string;
   updated_at: string;
 }

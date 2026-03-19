@@ -65,7 +65,7 @@ export function FavoriteButton({ recipeId }: FavoriteButtonProps) {
       type="button"
       onClick={handleToggle}
       disabled={isPending}
-      className="inline-flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs font-medium hover:bg-muted disabled:opacity-60"
+      className="inline-flex items-center gap-2 rounded-full border border-slate-500 bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-sm hover:bg-slate-200 hover:border-slate-600 disabled:opacity-60"
     >
       {isSaved ? (
         <>
