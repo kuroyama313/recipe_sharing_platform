@@ -36,10 +36,14 @@ type EditRecipeValues = z.infer<typeof editRecipeSchema>;
 
 function parseInstructionSteps(instructions: string): string[] {
   if (!instructions?.trim()) return [""];
-  const parts = instructions.split(/\n\n+/).map((p) => p.trim()).filter(Boolean);
-  return parts.length
-    ? parts.map((p) => p.replace(/^\d+\.\s*/, "").trim())
-    : [""];
+  // Strip prefix first, then filter — consistent with the display page.
+  // Ensures a step like "1." (number with no content) is excluded.
+  const steps = instructions
+    .split(/\n\n+/)
+    .map((p) => p.replace(/^\d+\.\s*/, "").trim())
+    .filter(Boolean);
+  // Return [""] so the form always has at least one editable field.
+  return steps.length > 0 ? steps : [""];
 }
 
 export default function EditRecipePage() {
@@ -155,7 +159,7 @@ export default function EditRecipePage() {
     return () => cancelAnimationFrame(timer);
   }, [loading, notFound, categoriesArray.fields.length]);
 
-  const onSubmit = async (values: EditRecipeValues) => {
+  const onSubmit = async (values: EditRecipeValues, redirectTo?: string) => {
     setSubmitError(null);
 
     try {
@@ -206,7 +210,7 @@ export default function EditRecipePage() {
 
       // Mark form as clean so Exit won't prompt after save
       reset(getValues());
-      router.push(`/recipes/${recipeId}`);
+      router.push(redirectTo ?? `/recipes/${recipeId}`);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Something went wrong.";
@@ -540,8 +544,7 @@ export default function EditRecipePage() {
                 onClick={async () => {
                   setShowExitPrompt(false);
                   await handleSubmit(async (values) => {
-                    await onSubmit(values);
-                    router.push("/my-recipes");
+                    await onSubmit(values, "/my-recipes");
                   }, (validationErrors) => {
                     const first = Object.values(validationErrors ?? {})[0] as { message?: string } | undefined;
                     setSubmitError(first?.message ?? "Please fix the form errors below.");

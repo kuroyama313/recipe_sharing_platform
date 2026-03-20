@@ -28,6 +28,7 @@ export default async function ProfilePage(props: ProfilePageProps) {
       "id, title, description, category, cooking_time, difficulty, created_at",
     )
     .eq("user_id", profile.id)
+    .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
   return (

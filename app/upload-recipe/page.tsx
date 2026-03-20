@@ -91,20 +91,26 @@ export default function UploadRecipePage() {
       return;
     }
 
-    // Ensure profile exists (recipes.user_id FK references profiles.id)
+    // Ensure profile exists and auth-synced fields are current.
+    // Upsert is atomic — avoids the race condition of check-then-insert.
+    // bio is intentionally absent from this payload so it is never overwritten.
     const meta = user.user_metadata ?? {};
     const now = new Date().toISOString();
-    await supabase.from("profiles").upsert(
+    const { error: profileError } = await supabase.from("profiles").upsert(
       {
         id: user.id,
         user_name: meta.user_name ?? `user_${user.id.slice(0, 8)}`,
         full_name: meta.full_name ?? null,
         email: user.email ?? null,
-        bio: null,
         updated_at: now,
       },
-      { onConflict: "id" }
+      { onConflict: "id" },
     );
+
+    if (profileError) {
+      setSubmitError("Failed to sync your profile. Please try again.");
+      return;
+    }
 
     const categoryStr =
       values.categories

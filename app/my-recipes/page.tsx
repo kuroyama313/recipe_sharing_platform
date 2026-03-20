@@ -7,7 +7,7 @@ import { PageSection } from "@/components/layout/page-section";
 import { ContentCard } from "@/components/layout/content-card";
 
 const RECIPE_SELECT =
-  "id, title, description, category, cooking_time, difficulty, deleted_at";
+  "id, title, description, ingredients, category, cooking_time, difficulty, deleted_at";
 
 interface MyRecipesPageProps {
   searchParams: Promise<{ q?: string }>;
@@ -26,23 +26,30 @@ async function MyRecipesContent({ q }: { q?: string }) {
   // Only show recipes that are not deleted OR are within the 72-hour grace window
   const cutoff = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
-  let query = supabase
+  // Ownership + deletion-window are the only DB filters.
+  // Search is applied in JS to avoid chaining two .or() calls,
+  // which can collapse into a single flat OR and bypass the user_id constraint.
+  const { data: allRecipes } = await supabase
     .from("recipes")
     .select(RECIPE_SELECT)
     .eq("user_id", session.user.id)
     .or(`deleted_at.is.null,deleted_at.gt.${cutoff}`)
     .order("created_at", { ascending: false });
 
+  let recipes = allRecipes ?? [];
+
   if (q?.trim()) {
-    const term = q.trim().replace(/%/g, "\\%");
-    query = query.or(
-      `title.ilike.%${term}%,description.ilike.%${term}%,ingredients.ilike.%${term}%,category.ilike.%${term}%`,
+    const term = q.trim().toLowerCase();
+    recipes = recipes.filter(
+      (r) =>
+        r.title?.toLowerCase().includes(term) ||
+        r.description?.toLowerCase().includes(term) ||
+        r.ingredients?.toLowerCase().includes(term) ||
+        r.category?.toLowerCase().includes(term),
     );
   }
 
-  const { data: recipes } = await query;
-
-  return <RecipeGrid recipes={recipes ?? []} />;
+  return <RecipeGrid recipes={recipes} />;
 }
 
 export default async function MyRecipesPage(props: MyRecipesPageProps) {

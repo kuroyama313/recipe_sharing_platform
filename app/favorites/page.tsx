@@ -7,7 +7,7 @@ import { PageSection } from "@/components/layout/page-section";
 import { ContentCard } from "@/components/layout/content-card";
 
 const RECIPE_SELECT =
-  "id, title, description, category, cooking_time, difficulty";
+  "id, title, description, ingredients, category, cooking_time, difficulty, deleted_at";
 
 interface FavoritesPageProps {
   searchParams: Promise<{ q?: string }>;
@@ -46,26 +46,31 @@ async function FavoritesContent({
     );
   }
 
-  let query = supabase
+  // Fetch liked recipes — deleted_at filter is .is() not .or(),
+  // so chaining a search .or() would be safe here, but we apply search
+  // in JS for consistency and to avoid any future .or() precedence issues.
+  const { data: fetchedRecipes } = await supabase
     .from("recipes")
     .select(RECIPE_SELECT)
     .in("id", recipeIds)
     .is("deleted_at", null);
 
-  if (q?.trim()) {
-    const term = q.trim().replace(/%/g, "\\%");
-    query = query.or(
-      `title.ilike.%${term}%,description.ilike.%${term}%,ingredients.ilike.%${term}%,category.ilike.%${term}%`,
-    );
-  }
-
-  const { data: recipes } = await query;
-
-  // Preserve "most recently liked" order
-  const recipeMap = new Map((recipes ?? []).map((r) => [r.id, r]));
-  const ordered = recipeIds
+  // Preserve "most recently liked" order, then apply search in JS
+  const recipeMap = new Map((fetchedRecipes ?? []).map((r) => [r.id, r]));
+  let ordered = recipeIds
     .map((id) => recipeMap.get(id))
     .filter((r): r is NonNullable<typeof r> => r != null);
+
+  if (q?.trim()) {
+    const term = q.trim().toLowerCase();
+    ordered = ordered.filter(
+      (r) =>
+        r.title?.toLowerCase().includes(term) ||
+        r.description?.toLowerCase().includes(term) ||
+        r.ingredients?.toLowerCase().includes(term) ||
+        r.category?.toLowerCase().includes(term),
+    );
+  }
 
   return <RecipeGrid recipes={ordered} />;
 }
@@ -112,7 +117,7 @@ export default async function FavoritesPage(props: FavoritesPageProps) {
               type="search"
               name="q"
               defaultValue={q}
-              placeholder="Search your liked recipes..."
+              placeholder="Search by title, description, ingredients, category..."
               className="min-w-0 flex-1 rounded-lg border border-slate-500 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none ring-offset-background placeholder:text-slate-500 focus:ring-2 focus:ring-primary/40 focus:ring-offset-1"
               aria-label="Search favorites"
             />
