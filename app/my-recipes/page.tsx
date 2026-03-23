@@ -24,6 +24,7 @@ async function MyRecipesContent({ q }: { q?: string }) {
   }
 
   // Only show recipes that are not deleted OR are within the 72-hour grace window
+  // eslint-disable-next-line react-hooks/purity -- Date.now() is intentional in a server component; it runs once per request
   const cutoff = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
   // Ownership + deletion-window are the only DB filters.

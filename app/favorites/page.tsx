@@ -34,7 +34,7 @@ async function FavoritesContent({
   if (recipeIds.length === 0) {
     return (
       <p className="text-sm text-slate-800">
-        You haven't liked any recipes yet. Browse{" "}
+        You haven&apos;t liked any recipes yet. Browse{" "}
         <Link
           href="/recipes"
           className="font-medium text-slate-950 underline underline-offset-4"

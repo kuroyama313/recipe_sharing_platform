@@ -22,6 +22,7 @@ export default async function DashboardPage() {
   }
 
   // Grace-period cutoff: recipes deleted more than 72h ago are treated as gone
+  // eslint-disable-next-line react-hooks/purity -- Date.now() is intentional in a server component; it runs once per request
   const cutoff = new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString();
 
   // Step 1: get the top 6 recipe IDs ranked by total like count

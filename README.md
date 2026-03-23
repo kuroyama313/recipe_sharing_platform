@@ -1,40 +1,106 @@
-This is a [Next.js](https://nextjs.org) project for the **Recipe Sharing Platform**.
+# Recipe Sharing Platform
 
-## Supabase setup
+A full-stack web app where users can upload, discover, and save recipes. Built with **Next.js 15**, **Supabase**, **Tailwind CSS**, and **React Hook Form**.
 
-See **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)** for step-by-step instructions to connect your Supabase project (env vars, tables, and running the app).
+---
 
-## Getting Started
+## Features
 
-First, run the development server:
+- **Auth** — Sign up, log in, forgot password (Supabase Auth)
+- **Upload & edit recipes** — Title, description, ingredients, step-by-step instructions, category tags, cooking time, difficulty
+- **Community recipes** — Browse and search all recipes; filter by category, difficulty, recency
+- **Recipe detail** — Ingredients list, instructions, author profile link, like button, comments
+- **Dashboard** — Most popular, newest, and your own recipes at a glance
+- **My recipes** — Your full recipe list with search
+- **Favorites** — All recipes you've liked, searchable
+- **Public profiles** — View any user's published recipes
+- **Soft delete** — Recipes are hidden for 72 hours before permanent removal; undo available during that window
+- **Loading states** — Skeleton screens on every page
+
+---
+
+## Tech stack
+
+| Layer | Choice |
+|---|---|
+| Framework | Next.js 15 (App Router, React Server Components) |
+| Database & Auth | Supabase (PostgreSQL + Row Level Security) |
+| Styling | Tailwind CSS v4 |
+| Forms | React Hook Form + Zod |
+| Icons | Lucide React |
+
+---
+
+## Getting started
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Set up environment variables
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in your Supabase project URL and anon key. See **[SUPABASE_SETUP.md](./SUPABASE_SETUP.md)** for full instructions.
+
+### 3. Run database migrations
+
+In your Supabase project, run the SQL files in order:
+
+```
+supabase/migrations/add_deleted_at_to_recipes.sql
+supabase/migrations/add_likes_and_comments.sql
+```
+
+### 4. Start the development server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project structure
 
-## Learn More
+```
+app/
+  dashboard/          # Authenticated home: popular, new, my recipes
+  recipes/            # Community recipe search & browse
+  recipes/[id]/       # Recipe detail, likes, comments
+  my-recipes/         # Current user's recipes
+  favorites/          # Recipes the user has liked
+  upload-recipe/      # New recipe form
+  edit-recipe/[id]/   # Edit an existing recipe
+  profile/            # Profile settings (name, bio, password)
+  profile/[username]/ # Public profile page
+  login/              # Auth pages
+  signup/
+  reset-password/
+components/
+  layout/             # Navbar, PageSection, ContentCard
+  recipes/            # RecipeGrid, SkeletonRecipeGrid, DeletionCountdown, …
+  shared/             # Skeleton primitive
+lib/
+  supabase/           # Browser + server Supabase clients
+supabase/
+  migrations/         # SQL migration scripts
+types/
+  database.ts         # Shared TypeScript types (Profile, Recipe, …)
+```
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deploying to Vercel
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Push to GitHub.
+2. Import the repo in [Vercel](https://vercel.com/new).
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as environment variables.
+4. Deploy.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See [Next.js deployment docs](https://nextjs.org/docs/app/building-your-application/deploying) for details.

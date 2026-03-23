@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -30,6 +31,8 @@ type SignupValues = z.infer<typeof signupSchema>;
 
 export default function SignupPage() {
   const router = useRouter();
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const {
     register,
@@ -40,6 +43,8 @@ export default function SignupPage() {
   });
 
   const onSubmit = async (values: SignupValues) => {
+    setAuthError(null);
+    setSuccessMessage(null);
     const supabase = createSupabaseBrowserClient();
 
     const { data: authData, error } = await supabase.auth.signUp({
@@ -54,7 +59,7 @@ export default function SignupPage() {
     });
 
     if (error) {
-      alert(error.message);
+      setAuthError(error.message);
       return;
     }
 
@@ -65,7 +70,7 @@ export default function SignupPage() {
         .eq("id", authData.user.id);
     }
 
-    alert("Check your email to confirm your account.");
+    setSuccessMessage("Check your email to confirm your account.");
     router.push("/login");
   };
 
@@ -79,6 +84,17 @@ export default function SignupPage() {
           Start sharing recipes with the community.
         </p>
       </div>
+
+      {authError ? (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {authError}
+        </p>
+      ) : null}
+      {successMessage ? (
+        <p className="rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-700">
+          {successMessage}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">

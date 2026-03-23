@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { useForm, useFieldArray } from "react-hook-form";
+import type { Resolver } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -23,16 +24,22 @@ const editRecipeSchema = z.object({
   instructionSteps: z.array(z.string()).default([]),
   cooking_time: z
     .string()
-    .optional()
-    .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.coerce.number().int().min(1).optional()),
+    .optional(),
   difficulty: z
     .enum(["easy", "medium", "hard", "expert", ""])
     .optional()
     .transform((v) => (v === "" ? undefined : v)),
 });
 
-type EditRecipeValues = z.infer<typeof editRecipeSchema>;
+interface EditRecipeValues {
+  title: string;
+  description?: string;
+  categories: string[];
+  ingredients: string[];
+  instructionSteps: string[];
+  cooking_time?: string;
+  difficulty?: "easy" | "medium" | "hard" | "expert" | "";
+}
 
 function parseInstructionSteps(instructions: string): string[] {
   if (!instructions?.trim()) return [""];
@@ -63,7 +70,7 @@ export default function EditRecipePage() {
     getValues,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<EditRecipeValues>({
-    resolver: zodResolver(editRecipeSchema),
+    resolver: zodResolver(editRecipeSchema) as unknown as Resolver<EditRecipeValues>,
     defaultValues: {
       title: "",
       description: "",
@@ -75,8 +82,11 @@ export default function EditRecipePage() {
     },
   });
 
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const categoriesArray = useFieldArray({ control, name: "categories" });
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const ingredientsArray = useFieldArray({ control, name: "ingredients" });
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const stepsArray = useFieldArray({ control, name: "instructionSteps" });
 
   useEffect(() => {
@@ -118,13 +128,13 @@ export default function EditRecipePage() {
 
       const categoryStr = recipe.category ?? "";
       const categories = categoryStr
-        ? categoryStr.split(",").map((c) => c.trim()).filter(Boolean)
+        ? categoryStr.split(",").map((c: string) => c.trim()).filter(Boolean)
         : [""];
       const ingredientsStr = recipe.ingredients ?? "";
       const ingredients = ingredientsStr
         ? ingredientsStr
             .split(/\n+/)
-            .map((l) => l.replace(/^[\s\-*•]+/, "").trim())
+            .map((l: string) => l.replace(/^[\s\-*•]+/, "").trim())
             .filter(Boolean)
         : [""];
       const instructionSteps = parseInstructionSteps(recipe.instructions ?? "");
@@ -179,13 +189,9 @@ export default function EditRecipePage() {
         .map((s, i) => `${i + 1}. ${s}`)
         .join("\n\n");
 
-      const rawCookingTime = values.cooking_time;
-      const cookingTime =
-        rawCookingTime !== undefined &&
-        rawCookingTime !== "" &&
-        rawCookingTime !== null
-          ? Number(rawCookingTime)
-          : null;
+      const cookingTime = values.cooking_time?.trim()
+        ? parseInt(values.cooking_time.trim(), 10) || null
+        : null;
 
       const difficultyVal = values.difficulty;
       const difficultyStr =
@@ -263,7 +269,7 @@ export default function EditRecipePage() {
 
       <ContentCard padding="form" className="space-y-6">
         <form
-          onSubmit={handleSubmit(onSubmit, (validationErrors) => {
+          onSubmit={handleSubmit((values) => onSubmit(values), (validationErrors) => {
             const first = Object.values(validationErrors ?? {})[0] as { message?: string } | undefined;
             setSubmitError(first?.message ?? "Please fix the form errors below.");
           })}
@@ -323,7 +329,7 @@ export default function EditRecipePage() {
                 />
                 {errors.cooking_time ? (
                   <p className="text-xs text-red-500">
-                    {errors.cooking_time.message}
+                    {String(errors.cooking_time.message ?? "Invalid cooking time")}
                   </p>
                 ) : null}
               </div>

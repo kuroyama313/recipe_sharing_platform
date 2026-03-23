@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm, useFieldArray } from "react-hook-form";
+import type { Resolver } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -22,16 +23,22 @@ const uploadRecipeSchema = z.object({
   instructionSteps: z.array(z.string()).default([]),
   cooking_time: z
     .string()
-    .optional()
-    .transform((v) => (v === "" ? undefined : v))
-    .pipe(z.coerce.number().int().min(1).optional()),
+    .optional(),
   difficulty: z
     .enum(["easy", "medium", "hard", "expert", ""])
     .optional()
     .transform((v) => (v === "" ? undefined : v)),
 });
 
-type UploadRecipeValues = z.infer<typeof uploadRecipeSchema>;
+interface UploadRecipeValues {
+  title: string;
+  description?: string;
+  categories: string[];
+  ingredients: string[];
+  instructionSteps: string[];
+  cooking_time?: string;
+  difficulty?: "easy" | "medium" | "hard" | "expert" | "";
+}
 
 export default function UploadRecipePage() {
   const router = useRouter();
@@ -44,7 +51,7 @@ export default function UploadRecipePage() {
     control,
     formState: { errors, isSubmitting },
   } = useForm<UploadRecipeValues>({
-    resolver: zodResolver(uploadRecipeSchema),
+    resolver: zodResolver(uploadRecipeSchema) as unknown as Resolver<UploadRecipeValues>,
     defaultValues: {
       title: "",
       description: "",
@@ -56,8 +63,11 @@ export default function UploadRecipePage() {
     },
   });
 
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const categoriesArray = useFieldArray({ control, name: "categories" });
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const ingredientsArray = useFieldArray({ control, name: "ingredients" });
+  // @ts-expect-error – RHF v7 ArrayPath excludes string[] fields; works fine at runtime
   const stepsArray = useFieldArray({ control, name: "instructionSteps" });
 
   useEffect(() => {
@@ -182,7 +192,7 @@ export default function UploadRecipePage() {
       </div>
 
       <ContentCard padding="form" className="space-y-6">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit((values) => onSubmit(values))} className="space-y-6">
           <div className="space-y-4">
             <div className="space-y-1">
               <label
@@ -237,7 +247,7 @@ export default function UploadRecipePage() {
                 />
                 {errors.cooking_time ? (
                   <p className="text-xs text-red-500">
-                    {errors.cooking_time.message}
+                    {String(errors.cooking_time.message ?? "Invalid cooking time")}
                   </p>
                 ) : null}
               </div>

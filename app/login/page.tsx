@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -19,6 +19,7 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") ?? "/dashboard";
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -29,6 +30,7 @@ function LoginForm() {
   });
 
   const onSubmit = async (values: LoginValues) => {
+    setAuthError(null);
     const supabase = createSupabaseBrowserClient();
     const { error } = await supabase.auth.signInWithPassword({
       email: values.email,
@@ -36,7 +38,7 @@ function LoginForm() {
     });
 
     if (error) {
-      alert(error.message);
+      setAuthError(error.message);
       return;
     }
 
@@ -51,6 +53,12 @@ function LoginForm() {
           Access your saved recipes and upload new favorites.
         </p>
       </div>
+
+      {authError ? (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {authError}
+        </p>
+      ) : null}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
         <div className="space-y-1">
@@ -114,4 +122,3 @@ export default function LoginPage() {
     </Suspense>
   );
 }
-

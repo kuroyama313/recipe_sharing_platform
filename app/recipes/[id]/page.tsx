@@ -56,6 +56,7 @@ export default async function RecipePage(props: RecipePageProps) {
   // Permanently deleted (grace period expired) → 404 for everyone
   const isExpired =
     recipe.deleted_at != null &&
+    // eslint-disable-next-line react-hooks/purity -- Date.now() is intentional in a server component
     Date.now() - new Date(recipe.deleted_at).getTime() > DELETION_WINDOW_MS;
 
   if (isExpired) {
@@ -171,9 +172,9 @@ export default async function RecipePage(props: RecipePageProps) {
               {recipe.category
                 ? recipe.category
                     .split(",")
-                    .map((c) => c.trim())
+                    .map((c: string) => c.trim())
                     .filter(Boolean)
-                    .map((c) => (
+                    .map((c: string) => (
                       <span
                         key={c}
                         className="rounded-full bg-slate-200 px-2 py-0.5 text-slate-900"
